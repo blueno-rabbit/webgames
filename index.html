@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webゲーム一覧</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion：小さなゲームのおもちゃ箱。にぎやかだが整った棚
+   IDEA   ゲーム屋の棚：ゲームごとのアイコンがパッケージの顔になる
+   PICTURE 新作のアイコンを大きく（1画面目の主役）。ほかはアイコン付きのタイル
+   COLOUR 白地／夜は墨色、水色の帯（文字は紺）、ひまわり黄、遊ぶボタンは青緑
+   TYPE   Dela Gothic One（見出し）＋ Zen Kaku Gothic New（本文）
+   LAYOUT PC：水色の帯の見出し → 新作（アイコン左・説明右）→ タイルの棚 → 製作者。スマホ：縦に積む */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16141d);--ink:light-dark(#1d1a2b,#f4f1ea);--muted:light-dark(#5c5868,#bdb8c8);--sky:#8fd8f7;--sky-ink:#0e2a3d;--sky-text:light-dark(#0a6597,#8fd8f7);--sun:#ffc83d;--teal:light-dark(#0f7d70,#3cc9b5);--teal-ink:light-dark(#ffffff,#0c1d1a);--card:light-dark(#f6f3ee,#221f2b);--line:light-dark(#e6e1d8,#353141);--focus:light-dark(#1d1a2b,#ffc83d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;overflow-x:clip}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+header.band{background:var(--sky);color:var(--sky-ink);padding-block:clamp(24px,3.5vw,44px);position:relative;overflow:hidden}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;position:relative}
+header h1{margin:0;font:400 clamp(32px,5vw,52px)/1.05 "Dela Gothic One",system-ui,sans-serif;letter-spacing:-.02em}
+header p{margin:.4em 0 0;font-size:17px;font-weight:700}
+.dots{position:absolute;inset:0;pointer-events:none;opacity:.35}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:#fff;color:#1d1a2b;font-weight:700;text-decoration:none;white-space:nowrap}
+.chip:hover{background:var(--sun)}
+.feature{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;max-width:calc(1120px + 10vw);margin:0 auto;align-items:center}
+@media(min-width:720px){.feature{grid-template-columns:minmax(160px,220px) minmax(0,1fr);gap:clamp(24px,3vw,40px)}}
+.feature-icon{display:block;justify-self:center;width:min(100%,220px)}
+.feature-icon .icon{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:22%;box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--sun);transform:rotate(-3deg);transition:transform .2s}
+.feature-icon:hover .icon{transform:rotate(0) scale(1.02)}
+.kicker{margin:0;font-weight:700;color:var(--sky-text)}
+.no{color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+.feature h2{margin:.15em 0 .3em;font:400 clamp(28px,3.2vw,36px)/1.1 "Dela Gothic One",system-ui,sans-serif;letter-spacing:-.02em}
+.feature h2 a{text-decoration:none}
+.feature .summary{margin:0 0 14px;font-size:17px;max-width:36em}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-block;padding:2px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:700}
+.tag.wip{background:var(--sun);border-color:var(--sun);color:#1d1a2b}
+.play{display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:9em;margin-top:16px;padding:0 24px;border-radius:14px;background:var(--teal);color:var(--teal-ink);font:400 18px/1 "Dela Gothic One",system-ui,sans-serif;text-decoration:none;box-shadow:0 5px 0 color-mix(in srgb,var(--teal) 55%,#000)}
+.play:hover{filter:brightness(1.08)}
+.play:active{transform:translateY(3px);box-shadow:0 2px 0 color-mix(in srgb,var(--teal) 55%,#000)}
+.shelf{background:var(--card);border-top:1px solid var(--line)}
+.shelf h2{max-width:1120px;margin:0 auto 18px;font:400 26px/1.2 "Dela Gothic One",system-ui,sans-serif}
+.grid{max-width:1120px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start;padding:14px;border-radius:18px;background:var(--bg);border:2px solid var(--line);text-decoration:none;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--sky-text);transform:translateY(-2px)}
+.card .icon{display:block;width:96px;height:96px;border-radius:22%}
+.card-text{display:flex;flex-direction:column;gap:4px}
+.card-title{font-weight:700;font-size:19px;line-height:1.3}
+.card .summary{color:var(--muted);font-size:15px;line-height:1.6}
+.card .no{font-size:13px}
+.empty{max-width:1120px;margin:0 auto;color:var(--muted)}
+footer.band{border-top:1px solid var(--line);color:var(--muted);padding-block:24px 36px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:4px 28px}
+footer p{margin:0;overflow-wrap:anywhere}
+footer a{color:var(--ink);font-weight:700}
+.nowrap{white-space:nowrap}
+/* スマホ（719px以下）：1画面目に新作の名前と「遊ぶ」が入るよう、アイコンを小さくして名前の横に置く */
+@media(max-width:719px){
+  .band{padding-block:24px}
+  header.band{padding-block:20px 18px}
+  header h1{font-size:30px}
+  header p{font-size:16px}
+  .chip{min-height:44px;padding:0 14px;font-size:16px}
+  .feature{grid-template-columns:84px minmax(0,1fr);grid-template-areas:"icon head" "body body";gap:12px 14px}
+  .feature-icon{grid-area:icon;width:84px;align-self:center}
+  .feature-icon .icon{transform:none;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--sun)}
+  .feature-head{grid-area:head;align-self:center}
+  .feature-body{grid-area:body}
+  .feature h2{font-size:clamp(22px,6.4vw,26px);margin:.1em 0 0;overflow-wrap:anywhere}
+  .feature .summary{font-size:16px;margin-bottom:10px}
+  .play{display:flex;width:100%;min-height:48px;margin-top:14px;font-size:18px}
+  .shelf h2{font-size:22px;margin-bottom:14px}
+  .grid{gap:12px}
+  .card{grid-template-columns:72px minmax(0,1fr);gap:12px;padding:12px}
+  .card .icon{width:72px;height:72px}
+  .card-title{font-size:18px}
+  .card .summary{font-size:16px}
+}
+/* PC：アイコン左、名前と説明を右に積む */
+@media(min-width:720px){
+  .feature{grid-template-areas:"icon head" "icon body";grid-template-rows:auto auto;align-items:start;row-gap:0}
+  .feature-icon{grid-area:icon;align-self:center}
+  .feature-head{grid-area:head;align-self:end}
+  .feature-body{grid-area:body}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.feature-icon .icon{transform:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <svg class="dots" aria-hidden="true" width="100%" height="100%"><defs><pattern id="d" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.4" fill="#fff"/></pattern></defs><rect width="100%" height="100%" fill="url(#d)"/></svg>
+  <div class="wrap">
+    <div>
+      <h1>Webゲーム一覧</h1>
+      <p>ブラウザですぐ遊べる小さなゲーム<span class="nowrap">（全0本）</span></p>
+    </div>
+    <a class="chip" href="https://x.com/Blueno_Rabbit" target="_blank" rel="noopener noreferrer">製作：@Blueno_Rabbit（X）</a>
+  </div>
+</header>
+<main>
+  <section class="band"><p class="empty">まだ公開したゲームはありません。</p></section>
+</main>
+<footer class="band">
+  <div class="wrap">
+    <p>製作：<a href="https://x.com/Blueno_Rabbit" target="_blank" rel="noopener noreferrer">@Blueno_Rabbit（X）</a></p>
+    <p>バグの報告・お問い合わせ：<a href="mailto:blue.norabbit@gmail.com">blue.norabbit@gmail.com</a></p>
+  </div>
+</footer>
+</body>
+</html>
