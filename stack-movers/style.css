@@ -30,7 +30,10 @@ html, body {
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+  /* ボタンをすばやく続けて押したときに、ダブルタップで画面が拡大されないようにする（2本指の拡大はできる） */
+  touch-action: manipulation;
 }
+#app, .btn { touch-action: manipulation; }
 
 #app {
   position: fixed;
