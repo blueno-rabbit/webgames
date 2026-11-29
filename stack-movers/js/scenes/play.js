@@ -24,11 +24,14 @@ function pick(job) {
   return job.pool[Math.floor(Math.random() * job.pool.length)];
 }
 
-// ぶつかった音：強いほど低く大きい「どすん」
-function impact(speed) {
+// ぶつかった音：荷物の材質で音色を変え、強いほど低く大きく。強いときは「どすん」を重ねる
+function impact(speed, kind) {
   if (s.landCool > 0) return;
   const F = CONFIG.feel;
-  sfx(speed > F.heavySpeed ? 'landHeavy' : 'land', Math.min(1.4, 0.6 + speed / 10));
+  const heavy = speed > F.heavySpeed;
+  const mat = CONFIG.sound.material[kind] ?? 'Box';
+  sfx('land' + mat, Math.min(1.4, 0.6 + speed / 10), { pitch: heavy ? CONFIG.sound.heavyPitch : 1 });
+  if (heavy) sfx('thud', Math.min(1.2, speed / 10));
   s.landCool = 0.08;
 }
 
@@ -169,7 +172,10 @@ function updateWorld(dt) {
   }
   const reached = s.height >= s.job.target;
   if (reached && stable && w.items.length > 0) {
-    if (s.hold === 0) sfx('hold');
+    // 止まっている間「ちっ、ちっ」。出発に近づくほど少し高く
+    const S = CONFIG.sound;
+    const tick = Math.floor(s.hold / S.holdTickEvery);
+    if (s.hold === 0 || Math.floor((s.hold + dt) / S.holdTickEvery) > tick) sfx('hold', 1, { pitch: 1 + S.holdTickRise * Math.min(1, s.hold / CONFIG.rules.holdTime) });
     s.hold += dt;
   } else s.hold = 0;
   if (s.hold >= CONFIG.rules.holdTime) depart();
@@ -180,6 +186,7 @@ function fell(b) {
   Wd.removeItem(s.world, b);
   s.drops++;
   sfx('fall');
+  if (s.drops === CONFIG.rules.maxDrops - 1) sfx('warn', 1, { delay: CONFIG.sound.warnDelay }); // あと1つで失敗
   shake(CONFIG.feel.shake, CONFIG.feel.shakeTime);
   hitStop(CONFIG.feel.fallStop);
   const x = Math.max(60, Math.min(W - 60, b.position.x));
@@ -201,6 +208,7 @@ function depart() {
   s.hang = null;
   sfx('depart');
   sfx('engine');
+  sfx('departTune', 1, { delay: CONFIG.sound.departTuneDelay });
   s.exhaust = 0;
   // 紙ふぶき
   const F = CONFIG.feel;

@@ -1,5 +1,14 @@
 // 調整用の数値はすべてここに置く。「もう少し〇〇」などの依頼はこのファイルを直す。
 
+// 曲を書くための小さな道具（BGM で使う）
+// hold：1小節（8歩）に1つずつ、和音や音を伸ばして並べる
+const hold = (list) => list.map((c) => c + ' .'.repeat(7)).join(' | ');
+// WALK：歩くようなベース（1小節ぶん）。コードの名前 → 4つの音
+const WALK = {
+  C: 'C3 . E3 . G3 . A3 .', Am: 'A2 . C3 . E3 . G3 .', F: 'F2 . A2 . C3 . E3 .', G: 'G2 . B2 . D3 . B2 .',
+  Dm: 'D3 . F3 . A3 . F3 .', Em: 'E2 . G2 . B2 . G2 .',
+};
+
 export const CONFIG = {
   // ゲームフォルダ名と同じにする（保存データのキーに使う）
   id: '001-stack-movers',
@@ -17,24 +26,63 @@ export const CONFIG = {
   view: { width: 450, height: 800 },
   timestep: 1 / 60,
   pixelArt: false,
-  // BGM（core/audio.js が Web Audio で合成する。ファイルは使わない）。このゲームのために作った曲
+  // ---- 音（音響部、2026-11-29）。効果音の音色は core/audio.js の SFX ----
+  sound: {
+    master: 0.9,              // 全体の音量（0〜1）
+    sfx: 1,                   // 効果音の音量の倍率（BGM との釣り合い）
+    limiter: { threshold: -10, ratio: 8 }, // 音が重なっても大きくなりすぎないようにする（dB / 比）
+    // 着地の音の材質。wood＝ごとっ、box＝ぼそっ、soft＝ふさっ、hard＝こんっ、bounce＝ぼよん
+    material: {
+      box: 'Box', bigBox: 'Box', tansu: 'Wood', desk: 'Wood', shelf: 'Wood', chair: 'Wood',
+      futon: 'Soft', plush: 'Soft', sofa: 'Soft',
+      tv: 'Hard', fridge: 'Hard', clock: 'Hard', pot: 'Hard', lamp: 'Hard', ball: 'Bounce',
+    },
+    heavyPitch: 0.8,          // 強い着地（feel.heavySpeed より速い）は音を低く
+    holdTickEvery: 0.3,       // 出発ラインで止まっている間の「ちっ」の間隔（秒）
+    holdTickRise: 0.3,        // 出発に近づくほど「ちっ」を高くする割合
+    warnDelay: 0.45,          // 落ちた音のあと、注意の音を鳴らすまで（秒）
+    departTuneDelay: 0.5,     // クラクションのあと、出発のフレーズまで（秒）
+    resultBgmDelay: 2,        // 結果の画面で、ジングルのあと BGM を流すまで（秒）
+  },
+
+  // BGM（core/audio.js が Web Audio で合成する。ファイルは使わない）。このゲームのために作った曲（音響部）
   // bpm: 速さ / stepsPerBeat: 1拍をいくつに分けるか / volume: 全体の音量（効果音より小さく）
-  // tracks: 同時に鳴らすパート。notes は1歩ずつ（. は休み、| は区切り）。len: 1つの音を何歩ぶん伸ばすか
+  // tracks: 同時に鳴らすパート。inst: 楽器（pluck・marimba・pad・bass・kick・shaker・rim）
+  // notes は1歩ずつ（. は休み、| は区切り、C4+E4+G4 は和音、x はドラムを鳴らす）。len: 1つの音を何歩ぶん伸ばすか
+  // パートごとに長さが違ってよい（短いパートはくり返す）
   bgm: {
-    // タイトル・遊び方・図鑑：のんびりした引っ越しの朝
+    // タイトル・遊び方・図鑑：のんびりした引っ越しの朝（ヘ長調、8小節）
     title: {
-      bpm: 100, stepsPerBeat: 2, volume: 0.07,
+      bpm: 92, stepsPerBeat: 2, volume: 0.07,
       tracks: [
-        { type: 'triangle', vol: 0.5, notes: 'C5 . A4 . F4 . A4 C5 | D5 . C5 . A4 . . . | Bb4 . D5 . C5 . A4 . | G4 . A4 . F4 . . .' },
-        { type: 'sine', vol: 0.6, len: 4, notes: 'F2 . . . D2 . . . | Bb2 . . . C3 . . .' },
+        { inst: 'pluck', vol: 0.5, len: 2, notes: 'A4 . C5 . F5 . E5 C5 | D5 . . . A4 . F4 . | G4 . Bb4 . D5 . C5 Bb4 | A4 . G4 . . . . . | A4 . C5 . F5 . G5 F5 | E5 . C5 . A4 . C5 . | D5 . Bb4 . G4 . A4 Bb4 | C5 . . . E4 . G4 .' },
+        { inst: 'pad', vol: 0.3, len: 8, notes: hold(['F3+A3+C4', 'D3+F3+A3', 'Bb2+D3+F3', 'C3+E3+G3', 'F3+A3+C4', 'A2+C3+E3', 'Bb2+D3+F3', 'C3+E3+G3']) },
+        { inst: 'bass', vol: 0.6, len: 2, notes: 'F2 . . . C3 . F2 . | D2 . . . A2 . D2 . | Bb2 . . . F2 . Bb2 . | C3 . . . G2 . C3 . | F2 . . . C3 . F2 . | A2 . . . E2 . A2 . | Bb2 . . . F2 . Bb2 . | C3 . . . G2 . E2 .' },
+        { inst: 'shaker', vol: 0.18, notes: '. . x . . . x .' },
       ],
     },
-    // プレイ：はずむけれど、落ち着いて積めるくらいの速さ
+    // プレイ：はずむけれど、落ち着いて積めるくらい（ハ長調、8小節×2つの部分）
     play: {
-      bpm: 108, stepsPerBeat: 2, volume: 0.06,
+      bpm: 104, stepsPerBeat: 2, volume: 0.06,
       tracks: [
-        { type: 'triangle', vol: 0.45, notes: 'G4 . C5 . E5 . D5 C5 | A4 . C5 . G4 . . . | F4 . A4 . C5 . B4 A4 | G4 . B4 . D5 . . .' },
-        { type: 'sine', vol: 0.7, notes: 'C3 . G2 . C3 . G2 . | A2 . E2 . A2 . E2 . | F2 . C3 . F2 . C3 . | G2 . D3 . G2 . D3 .' },
+        { inst: 'marimba', vol: 0.55, notes:
+          'E5 . G5 . E5 D5 C5 . | A4 . C5 . E5 . D5 . | C5 . A4 . F4 . A4 C5 | D5 . . . B4 . G4 . | E5 . G5 . A5 . G5 E5 | C5 . E5 . D5 C5 A4 . | F4 . A4 . D5 . C5 A4 | B4 . . . D5 . . . | '
+          + 'A4 . . C5 . . F5 . | D5 . . B4 . . G4 . | G4 . B4 . E5 . D5 B4 | C5 . . . A4 . . . | F5 . E5 . D5 . C5 . | B4 . C5 . D5 . G4 . | C5 . E5 . G5 . E5 . | D5 . . . . . G4 .' },
+        { inst: 'pad', vol: 0.22, len: 8, notes: hold(['C3+E3+G3', 'A2+C3+E3', 'F2+A2+C3', 'G2+B2+D3', 'C3+E3+G3', 'A2+C3+E3', 'D3+F3+A3', 'G2+B2+D3',
+          'F2+A2+C3', 'G2+B2+D3', 'E2+G2+B2', 'A2+C3+E3', 'D3+F3+A3', 'G2+B2+D3', 'C3+E3+G3', 'G2+B2+D3']) },
+        { inst: 'bass', vol: 0.6, len: 2, notes: ['C', 'Am', 'F', 'G', 'C', 'Am', 'Dm', 'G', 'F', 'G', 'Em', 'Am', 'Dm', 'G', 'C', 'G'].map((c) => WALK[c]).join(' | ') },
+        { inst: 'kick', vol: 0.45, notes: 'x . . . x . . .' },
+        { inst: 'shaker', vol: 0.16, notes: '. x . x . x . x' },
+        { inst: 'rim', vol: 0.14, notes: '. . x . . . x .' },
+      ],
+    },
+    // 結果の画面：ジングルのあとに流れる、静かな短いループ（ハ長調、4小節）
+    result: {
+      bpm: 84, stepsPerBeat: 2, volume: 0.05,
+      tracks: [
+        { inst: 'pluck', vol: 0.45, len: 3, notes: 'G4 . . . E4 . . . | C5 . . . A4 . . . | A4 . . . F4 . C5 . | B4 . . . D5 . . .' },
+        { inst: 'pad', vol: 0.3, len: 8, notes: hold(['C3+E3+G3', 'A2+C3+E3', 'F2+A2+C3', 'G2+B2+D3']) },
+        { inst: 'bass', vol: 0.5, len: 6, notes: hold(['C3', 'A2', 'F2', 'G2']) },
       ],
     },
   },

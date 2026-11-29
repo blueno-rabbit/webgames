@@ -6,7 +6,7 @@ import { load, save, storageAvailable } from '../core/storage.js';
 import { showPanel, el } from '../core/ui.js';
 import { changeScene } from '../core/scenes.js';
 import { wasPressed, isTouchDevice } from '../core/input.js';
-import { sfx } from '../core/audio.js';
+import { sfx, playBgm } from '../core/audio.js';
 import { creatorLink, shareLink } from '../core/social.js';
 import { foundCount } from '../game/zukan.js';
 import { drawTitleArt } from '../game/titleArt.js';
@@ -16,6 +16,7 @@ let lock = 0;
 let time = 0;
 let recordSound = 0; // 新記録の音を鳴らすまでの秒（0なら鳴らさない）
 let confetti = 0;    // クリアの紙ふぶきを出す残りの回数
+let bgmWait = 0;     // ジングルのあと、結果の BGM を流すまでの秒
 
 function retry() {
   if (lock > 0) return;
@@ -30,6 +31,7 @@ export const gameover = {
     const isRecord = score > prevBest;
     if (isRecord) save('best', score);
     time = 0;
+    bgmWait = CONFIG.sound.resultBgmDelay;
     resetFx();
     recordSound = isRecord && score > 0 ? 0.7 : 0;
     confetti = cleared ? CONFIG.feel.clearConfettiWaves : 0;
@@ -60,6 +62,7 @@ export const gameover = {
     time += dt;
     updateFx(dt);
     if (recordSound > 0 && (recordSound -= dt) <= 0) sfx('record');
+    if (bgmWait > 0 && (bgmWait -= dt) <= 0) playBgm('result');
     // クリア：何回かに分けて紙ふぶきを上から降らせる
     if (confetti > 0 && time > (CONFIG.feel.clearConfettiWaves - confetti) * 0.5) {
       confetti--;

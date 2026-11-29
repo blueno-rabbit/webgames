@@ -4,6 +4,7 @@ import { t } from '../texts.js';
 import { el, button, setHud, clearUI } from '../core/ui.js';
 import { changeScene } from '../core/scenes.js';
 import { wasPressed } from '../core/input.js';
+import { playBgm } from '../core/audio.js';
 import { getCounts, foundCount } from '../game/zukan.js';
 import { hasPhysics, makeItem } from '../game/world.js';
 import { drawItem, drawBackground, text } from '../game/draw.js';
@@ -17,6 +18,7 @@ function back() { changeScene('title'); }
 
 export const zukan = {
   enter() {
+    playBgm('title'); // 結果の画面から来たときも、タイトルの曲にもどす
     counts = getCounts();
     bodies = {};
     if (hasPhysics()) for (const k of CONFIG.zukanOrder) bodies[k] = makeItem(k, 0, 0, 0);

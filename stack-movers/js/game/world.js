@@ -35,7 +35,7 @@ export function createWorld(bedWidth, onImpact, onLand) {
           onLand?.(body, c, sp);
         }
       }
-      if (sp > 2.5) onImpact?.(sp);
+      if (sp > 2.5) onImpact?.(sp, (a.speed >= b.speed ? a : b).kind ?? a.kind ?? b.kind); // 荷物の種類は音の材質に使う
     }
   });
 
