@@ -11,7 +11,7 @@ export const CONFIG = {
   // email は空にして、ゲーム内にメールアドレスを出さない（ユーザーの指示、2026-11-29）
   creator: { x: 'Blueno_Rabbit', email: '' },
   // 共有の投稿に付けるゲームのURL。itch.io のページを Public にしたあとで入れる。空なら付けない
-  shareUrl: 'https://blueno-rabbit.github.io/webgames/stack-movers/',
+  shareUrl: 'https://games.bluenorabbit.dev/stack-movers/',
 
   // 論理解像度（縦長の 9:16）
   view: { width: 450, height: 800 },
