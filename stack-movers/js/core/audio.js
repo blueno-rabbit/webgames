@@ -1,0 +1,87 @@
+// 効果音を Web Audio で合成する。ファイルは使わない。
+// ブラウザの制限により、ユーザーの操作（クリック・キー・タップ）の後でないと鳴らない。
+// main.js が最初の操作で unlockAudio() を呼ぶ。
+import { settings } from './settings.js';
+
+let ctx = null;
+
+export function unlockAudio() {
+  try {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  } catch {
+    ctx = null;
+  }
+}
+
+// 効果音のプリセット。新しい音はここに足す。
+// type: 波形 / from,to: 周波数(Hz)の変化 / dur: 長さ(秒) / vol: 音量(0〜1) / noise: ざらっとした音を重ねる
+// notes: 続けて鳴らす音の並び（[周波数, 始まるまでの秒, 長さ]）。短い曲のような音に使う
+// このゲームでの変更（template からの差分）：notes と、sfx の音量の倍率（第2引数）を足した
+export const SFX = {
+  click: { type: 'square', from: 660, to: 880, dur: 0.05, vol: 0.12 },
+  start: { type: 'triangle', notes: [[523, 0, 0.09], [659, 0.08, 0.09], [784, 0.16, 0.16]], vol: 0.18 },
+  score: { type: 'sine', from: 880, to: 1320, dur: 0.09, vol: 0.12 },
+  hit: { type: 'sawtooth', from: 260, to: 50, dur: 0.4, vol: 0.22, noise: true },
+  // このゲームで足した音
+  spawn: { type: 'sine', from: 700, to: 900, dur: 0.06, vol: 0.06 },          // 次の荷物が出てきた
+  drop: { type: 'sine', from: 520, to: 260, dur: 0.14, vol: 0.12 },           // 手を離した（ひゅっ）
+  land: { type: 'triangle', from: 170, to: 80, dur: 0.1, vol: 0.16, noise: true },      // 軽く着地（ことっ）
+  landHeavy: { type: 'triangle', from: 120, to: 45, dur: 0.2, vol: 0.26, noise: true }, // 強く着地（どすん）
+  rotate: { type: 'square', from: 500, to: 620, dur: 0.04, vol: 0.08 },
+  fall: { type: 'sawtooth', from: 360, to: 70, dur: 0.45, vol: 0.18, noise: true },     // 荷台から落ちた（ひゅー、どさっ）
+  hold: { type: 'sine', from: 880, to: 880, dur: 0.08, vol: 0.08 },           // 出発ラインに届いた（ぴっ）
+  depart: { type: 'square', notes: [[523, 0, 0.14], [415, 0.16, 0.24]], vol: 0.12 },    // 出発のクラクション（ぷっぷー）
+  engine: { type: 'sawtooth', from: 70, to: 140, dur: 0.9, vol: 0.07, noise: true },    // 走り出すエンジン
+  zukanNew: { type: 'sine', notes: [[1047, 0, 0.1], [1319, 0.09, 0.1], [1568, 0.18, 0.22]], vol: 0.12 }, // 図鑑に追加
+  clear: { type: 'triangle', notes: [[523, 0, 0.12], [659, 0.12, 0.12], [784, 0.24, 0.12], [1047, 0.36, 0.4]], vol: 0.2 },
+  over: { type: 'triangle', notes: [[440, 0, 0.18], [370, 0.18, 0.18], [294, 0.36, 0.4]], vol: 0.18 },
+  record: { type: 'sine', notes: [[1568, 0, 0.08], [2093, 0.08, 0.2]], vol: 0.1 },
+};
+
+function tone(type, f1, f2, t, dur, vol, out) {
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(vol, t);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  gain.connect(out);
+  const osc = ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.setValueAtTime(f1, t);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(1, f2), t + dur);
+  osc.connect(gain);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+  return gain;
+}
+
+/** 効果音を鳴らす。scale は音量の倍率（強さで変えるときに使う） */
+export function sfx(name, scale = 1) {
+  if (!ctx || !settings.sound || ctx.state !== 'running') return;
+  const p = SFX[name];
+  if (!p) return;
+  try {
+    const t = ctx.currentTime;
+    const vol = Math.min(1, p.vol * scale);
+    if (p.notes) {
+      for (const [f, at, dur] of p.notes) tone(p.type, f, f, t + at, dur, vol, ctx.destination);
+      return;
+    }
+    const gain = tone(p.type, p.from, p.to, t, p.dur, vol, ctx.destination);
+    if (p.noise) {
+      const len = Math.floor(ctx.sampleRate * p.dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(gain);
+      src.start(t);
+    }
+  } catch {
+    // 音が鳴らなくてもゲームは続ける
+  }
+}
