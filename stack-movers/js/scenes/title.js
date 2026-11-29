@@ -6,7 +6,7 @@ import { showPanel } from '../core/ui.js';
 import { showSettings } from '../core/panels.js';
 import { changeScene } from '../core/scenes.js';
 import { wasPressed, isTouchDevice } from '../core/input.js';
-import { sfx } from '../core/audio.js';
+import { sfx, playBgm } from '../core/audio.js';
 import { creatorLink } from '../core/social.js';
 import { drawTitleArt } from '../game/titleArt.js';
 
@@ -42,6 +42,7 @@ function render() {
 export const title = {
   enter() {
     time = 0;
+    playBgm('title'); // タイトルでの最初の操作のあとに流れ始める
     render();
   },
   update(dt) {

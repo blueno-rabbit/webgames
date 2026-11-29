@@ -1,6 +1,7 @@
-// 効果音を Web Audio で合成する。ファイルは使わない。
+// 効果音と BGM を Web Audio で合成する。ファイルは使わない。
 // ブラウザの制限により、ユーザーの操作（クリック・キー・タップ）の後でないと鳴らない。
-// main.js が最初の操作で unlockAudio() を呼ぶ。
+// main.js が最初の操作で unlockAudio() を呼ぶ。それより前に playBgm() された曲は、そのとき流れ始める。
+import { CONFIG } from '../config.js';
 import { settings } from './settings.js';
 
 let ctx = null;
@@ -12,11 +13,23 @@ export function unlockAudio() {
       if (!AC) return;
       ctx = new AC();
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {});
+    if (bgmName && !timer) startBgm();
   } catch {
     ctx = null;
   }
 }
+
+// タブが隠れている間は、効果音も BGM も止める
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  try {
+    if (document.hidden) ctx.suspend().catch(() => {});
+    else ctx.resume().catch(() => {});
+  } catch {
+    // 止められなくてもゲームは続ける
+  }
+});
 
 // 効果音のプリセット。新しい音はここに足す。
 // type: 波形 / from,to: 周波数(Hz)の変化 / dur: 長さ(秒) / vol: 音量(0〜1) / noise: ざらっとした音を重ねる
@@ -84,4 +97,135 @@ export function sfx(name, scale = 1) {
   } catch {
     // 音が鳴らなくてもゲームは続ける
   }
+}
+
+// ---- BGM ----
+// 曲は config.js の bgm に書く。シーンの enter で playBgm('曲の名前')、止めるときは stopBgm()。
+// 一時停止のときは pauseBgm() / resumeBgm()（曲の名前を覚えたまま止める）。
+
+let bgmName = '';     // 流したい曲（音がまだ使えない間も覚えておく）
+let bgmPaused = false;
+let timer = null;
+let bgmGain = null;
+let stepIndex = 0;
+let nextTime = 0;
+const parsed = new Map(); // 曲の名前 → 音符を周波数の配列にしたトラック
+
+/** 曲を流す。同じ曲が流れていれば何もしない */
+export function playBgm(name) {
+  if (name === bgmName && !bgmPaused && timer) return;
+  bgmName = name;
+  bgmPaused = false;
+  startBgm();
+}
+
+export function stopBgm() {
+  bgmName = '';
+  stopScheduler();
+}
+
+export function pauseBgm() {
+  bgmPaused = true;
+  stopScheduler();
+}
+
+export function resumeBgm() {
+  if (!bgmPaused) return;
+  bgmPaused = false;
+  startBgm();
+}
+
+/** 設定の BGM の ON/OFF を変えたときに呼ぶ */
+export function refreshBgm() {
+  startBgm();
+}
+
+function stopScheduler() {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+  if (bgmGain && ctx) {
+    const g = bgmGain;
+    try {
+      const t = ctx.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setTargetAtTime(0, t, 0.04); // ぷつっと切れないよう、すばやく小さくする
+    } catch {
+      // 何もしない
+    }
+    setTimeout(() => { try { g.disconnect(); } catch { /* 何もしない */ } }, 400);
+  }
+  bgmGain = null;
+}
+
+function startBgm() {
+  stopScheduler();
+  const song = CONFIG.bgm?.[bgmName];
+  if (!song || bgmPaused || !settings.bgm || !ctx) return;
+  try {
+    bgmGain = ctx.createGain();
+    bgmGain.gain.value = song.volume ?? 0.08;
+    bgmGain.connect(ctx.destination);
+    stepIndex = 0;
+    nextTime = ctx.currentTime + 0.06;
+    timer = setInterval(scheduleBgm, 25);
+    scheduleBgm();
+  } catch {
+    stopScheduler();
+  }
+}
+
+// 少し先（0.12秒）までの音符を予約する。タブが隠れて遅れたら、たまった分は鳴らさずに飛ばす
+function scheduleBgm() {
+  const song = CONFIG.bgm?.[bgmName];
+  if (!song || !ctx || !bgmGain) return;
+  const stepDur = 60 / song.bpm / (song.stepsPerBeat ?? 2);
+  const tracks = parseSong(bgmName, song);
+  if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.02;
+  while (nextTime < ctx.currentTime + 0.12) {
+    for (const tr of tracks) {
+      const freq = tr.notes[stepIndex % tr.notes.length];
+      if (freq) playNote(freq, tr, nextTime, stepDur * (tr.len ?? 1));
+    }
+    stepIndex++;
+    nextTime += stepDur;
+  }
+}
+
+function playNote(freq, tr, t, dur) {
+  try {
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(tr.vol ?? 0.5, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
+    g.connect(bgmGain);
+    const osc = ctx.createOscillator();
+    osc.type = tr.type ?? 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    osc.connect(g);
+    osc.start(t);
+    osc.stop(t + dur);
+  } catch {
+    // 鳴らなくても続ける
+  }
+}
+
+// 'C4 . E4 G#4 | A3' のような書き方を周波数の配列にする（. は休み、| は見やすくするための区切り）
+function parseSong(name, song) {
+  if (!parsed.has(name)) {
+    parsed.set(name, song.tracks.map((tr) => ({
+      ...tr,
+      notes: tr.notes.split(/\s+/).filter((w) => w && w !== '|').map(noteToFreq),
+    })));
+  }
+  return parsed.get(name);
+}
+
+const SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function noteToFreq(word) {
+  const m = /^([A-G])(#|b)?(\d)$/.exec(word);
+  if (!m) return 0; // 休み（. など）
+  const midi = 12 * (Number(m[3]) + 1) + SEMITONE[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  return 440 * 2 ** ((midi - 69) / 12);
 }

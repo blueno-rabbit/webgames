@@ -6,7 +6,7 @@ import { el, button, setHud, showPanel, hidePanel, clearUI } from '../core/ui.js
 import { showSettings } from '../core/panels.js';
 import { changeScene } from '../core/scenes.js';
 import { wasPressed, isDown, pointer, isTouchDevice } from '../core/input.js';
-import { sfx } from '../core/audio.js';
+import { sfx, playBgm, stopBgm, pauseBgm, resumeBgm } from '../core/audio.js';
 import { shake, burst, hitStop, updateFx, resetFx } from '../core/fx.js';
 import * as Wd from '../game/world.js';
 import { drawPlay } from '../game/playView.js';
@@ -101,6 +101,7 @@ function dropHang() {
 function pause() {
   if (s.paused || s.phase === 'over' || s.phase === 'broken') return;
   s.paused = true;
+  pauseBgm();
   showPauseMenu();
 }
 function showPauseMenu() {
@@ -117,6 +118,7 @@ function showPauseMenu() {
 function resume() {
   s.paused = false;
   s.aiming = false;
+  resumeBgm();
   hidePanel();
 }
 
@@ -160,6 +162,7 @@ function updateWorld(dt) {
   s.height = top === Infinity ? 0 : T.bedTop - top;
   if (s.drops >= CONFIG.rules.maxDrops) {
     sfx('over');
+    stopBgm();
     s.phase = 'over';
     s.overTimer = CONFIG.feel.overDelay;
     return;
@@ -222,6 +225,7 @@ function departFx(dt) {
 }
 
 function finish(cleared) {
+  stopBgm();
   if (cleared) { s.score += CONFIG.score.clearBonus; sfx('clear'); }
   changeScene('gameover', { score: s.score, cleared, job: s.jobIndex + 1, jobs: JOBS.length, perfect: s.perfect });
 }
@@ -229,6 +233,7 @@ function finish(cleared) {
 export const play = {
   enter() {
     s = { score: 0, perfect: 0, floats: [], paused: false, aiming: false, lastPX: pointer.x, touch: isTouchDevice(), landCool: 0, roadShift: 0, marks: [], spawnT: 1, exhaust: 0, freshSound: false };
+    playBgm('play');
     resetFx();
     clearUI();
     hudJob = el('span', { 'aria-live': 'off' });

@@ -17,6 +17,28 @@ export const CONFIG = {
   view: { width: 450, height: 800 },
   timestep: 1 / 60,
   pixelArt: false,
+  // BGM（core/audio.js が Web Audio で合成する。ファイルは使わない）。このゲームのために作った曲
+  // bpm: 速さ / stepsPerBeat: 1拍をいくつに分けるか / volume: 全体の音量（効果音より小さく）
+  // tracks: 同時に鳴らすパート。notes は1歩ずつ（. は休み、| は区切り）。len: 1つの音を何歩ぶん伸ばすか
+  bgm: {
+    // タイトル・遊び方・図鑑：のんびりした引っ越しの朝
+    title: {
+      bpm: 100, stepsPerBeat: 2, volume: 0.07,
+      tracks: [
+        { type: 'triangle', vol: 0.5, notes: 'C5 . A4 . F4 . A4 C5 | D5 . C5 . A4 . . . | Bb4 . D5 . C5 . A4 . | G4 . A4 . F4 . . .' },
+        { type: 'sine', vol: 0.6, len: 4, notes: 'F2 . . . D2 . . . | Bb2 . . . C3 . . .' },
+      ],
+    },
+    // プレイ：はずむけれど、落ち着いて積めるくらいの速さ
+    play: {
+      bpm: 108, stepsPerBeat: 2, volume: 0.06,
+      tracks: [
+        { type: 'triangle', vol: 0.45, notes: 'G4 . C5 . E5 . D5 C5 | A4 . C5 . G4 . . . | F4 . A4 . C5 . B4 A4 | G4 . B4 . D5 . . .' },
+        { type: 'sine', vol: 0.7, notes: 'C3 . G2 . C3 . G2 . | A2 . E2 . A2 . E2 . | F2 . C3 . F2 . C3 . | G2 . D3 . G2 . D3 .' },
+      ],
+    },
+  },
+
   // 画像（/gen-images で作ったもの）。読めないときは図形で代わりに描く
   images: {
     bg: 'assets/bg.webp',
