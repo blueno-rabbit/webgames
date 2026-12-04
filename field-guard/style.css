@@ -1,0 +1,286 @@
+/* 色はここで一括管理する。Canvas 側の色は js/config.js の colors */
+:root {
+  --bg: #0f1220;
+  --panel: rgba(15, 18, 32, 0.92);
+  --text: #f2f4ff;
+  --muted: #b8bdd9;
+  --accent: #ffd166;
+  --accent-text: #1a1a1a;
+  --focus: #6ee7ff;
+  --game-w: 450px;
+  --game-h: 800px;
+  --ui-scale: 1;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  /* ボタンをすばやく続けて押したときに、ダブルタップで画面が拡大されないようにする（2本指の拡大はできる）。消さないこと */
+  touch-action: manipulation;
+}
+#app, .btn { touch-action: manipulation; }
+
+#app {
+  position: fixed;
+  inset: 0;
+  /* viewport-fit=cover に対応した安全領域の余白 */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: grid;
+  place-items: center;
+}
+
+#game, #ui {
+  grid-area: 1 / 1;
+  width: var(--game-w);
+  height: var(--game-h);
+}
+
+#game {
+  display: block;
+  touch-action: none;
+  background: #000;
+}
+
+#ui {
+  position: relative;
+  pointer-events: none;
+  /* スマホでも16px以上を保つ */
+  font-size: clamp(16px, calc(20px * var(--ui-scale)), 26px);
+}
+
+#ui .layer { position: absolute; inset: 0; }
+#ui .layer > * { pointer-events: auto; }
+
+/* パネル（タイトル・遊び方・一時停止・ゲームオーバー・設定） */
+.panel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 1.5em;
+  text-align: center;
+  background: var(--panel);
+}
+.panel.transparent { background: rgba(15, 18, 32, 0.7); }
+.panel h1 { margin: 0 0 0.3em; font-size: 2em; line-height: 1.2; color: var(--accent); }
+.panel h2 { margin: 0 0 0.3em; font-size: 1.5em; }
+.panel p { margin: 0; line-height: 1.6; color: var(--text); }
+.panel .muted { color: var(--muted); }
+.panel .big { font-size: 1.6em; font-weight: bold; }
+.panel .notice { color: var(--accent); font-weight: bold; }
+.panel ul { margin: 0; padding: 0; list-style: none; line-height: 1.8; }
+
+.buttons { display: flex; flex-direction: column; gap: 0.6em; margin-top: 0.8em; width: min(16em, 100%); }
+
+.btn {
+  min-height: 44px;
+  padding: 0.55em 1em;
+  font: inherit;
+  font-weight: bold;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.btn.primary { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+.btn:hover { filter: brightness(1.15); }
+.btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* 製作者の案内と「Xで共有」（必須。core/social.js） */
+.share-row { display: flex; flex-direction: column; align-items: center; gap: 0.6em; margin-top: 0.4em; }
+a.btn.share { display: inline-flex; align-items: center; justify-content: center; min-width: 10em; text-decoration: none; }
+a.creator {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.5em;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+a.creator:hover { color: var(--text); }
+a.creator:focus-visible, a.btn.share:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 1em; width: min(16em, 100%); }
+
+/* プレイ中の表示（スコア・一時停止ボタン） */
+.hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4em 0.6em;
+  font-weight: bold;
+  pointer-events: none;
+  text-shadow: 0 2px 0 #000;
+}
+.hud .btn { pointer-events: auto; min-width: 44px; padding: 0.3em 0.7em; }
+
+/* ---- このゲームで足したもの ---- */
+/* HUD の帯が Canvas のタップやドラッグを横取りしないように（ボタンだけ押せる） */
+#ui .layer > .hud { pointer-events: none; }
+/* 画面の下の操作の帯（知らせの文と「波をはじめる」）。親指の届く位置 */
+#ui .layer > .actions {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  gap: 0.5em;
+  padding: 0.5em 0.6em 0.6em;
+  pointer-events: none;
+}
+.actions .btn { flex: 1; pointer-events: auto; min-height: 48px; }
+.actions .info { flex: 1.2; align-self: center; font-size: max(16px, 0.8em); line-height: 1.3; font-weight: bold; text-shadow: 0 2px 0 #000; pointer-events: none; }
+.hud .hud-text { font-size: max(16px, 0.85em); line-height: 1.3; }
+.btn:disabled { opacity: 0.45; cursor: default; filter: none; }
+.hud .hud-btns { display: flex; gap: 0.4em; }
+/* 置いた守り手の情報パネル（トレイと「波をはじめる」の上に重ねる） */
+#ui .layer > .defpanel {
+  position: absolute;
+  left: 0; right: 0; top: 77%; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3em;
+  padding: 0.4em 0.6em 0.6em;
+  background: #10142a;
+  border-top: 3px solid var(--accent);
+}
+#ui .layer > .defpanel[hidden] { display: none; }
+.defpanel p { margin: 0; font-size: max(16px, 0.8em); line-height: 1.35; font-weight: bold; }
+.defpanel .def-name { color: var(--accent); }
+.defpanel .row { display: flex; gap: 0.4em; margin-top: 0.2em; }
+.defpanel .row .btn { flex: 1; min-height: 48px; padding: 0.3em 0.4em; }
+.panel.scroll { justify-content: flex-start; overflow-y: auto; gap: 0.4em; padding-top: 1em; }
+.panel.scroll h1 { font-size: 1.6em; }
+/* 波の最中の「○波目 のこり」：押せないが読めるように、薄くせず暗い色にする（コントラストのため） */
+.actions .btn:disabled { opacity: 1; color: var(--text); background: rgba(20, 26, 44, 0.92); border-color: rgba(255, 255, 255, 0.35); }
+
+/* ===== 木のUI（段階3：画像生成の部品。assets/ui_*.webp） ===== */
+:root {
+  --wood-text: #3d2410;   /* 明るい木の上の文字（コントラスト十分） */
+  --wood-muted: #6b4423;
+  --wood-accent: #a8400c;
+}
+/* パネル：まん中に木の看板。外側は少し暗くする */
+.panel {
+  inset: auto;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  width: 92%;
+  max-height: 94%;
+  padding: 0.8em 1em;
+  background: none;
+  border: 34px solid transparent;
+  border-image: url(assets/ui_panel.webp) 110 120 fill / 34px stretch;
+  box-shadow: 0 0 0 100vmax rgba(15, 18, 32, 0.55);
+  color: var(--wood-text);
+}
+.panel.transparent { background: none; }
+.panel h1 { color: var(--wood-accent); text-shadow: 0 2px 0 rgba(255, 255, 255, 0.5); }
+.panel p { color: var(--wood-text); }
+.panel .muted, .panel .small { color: var(--wood-muted); }
+.panel .notice { color: var(--wood-accent); }
+.panel a.creator { color: var(--wood-muted); }
+.panel a.creator:hover { color: var(--wood-text); }
+.panel.scroll { justify-content: flex-start; overflow-y: auto; }
+/* ボタン：木の板（主なボタンはひまわり色） */
+.btn {
+  color: #fff8e8;
+  background: none;
+  border: 12px solid transparent;
+  border-image: url(assets/ui_btn.webp) 60 70 fill / 12px 20px stretch;
+  border-radius: 0;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+.btn.primary {
+  color: var(--wood-text);
+  background: none;
+  border-color: transparent;
+  border-image-source: url(assets/ui_btn_primary.webp);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+a.btn.share { color: #fff8e8; }
+.btn:disabled { opacity: 1; filter: saturate(0.4) brightness(0.85); }
+.actions .btn:disabled { color: #fff8e8; background: none; border-color: transparent; }
+/* タイトル画面：一枚絵の上に、題字とボタンだけ */
+.panel.title-screen {
+  inset: 0; left: 0; top: 0; transform: none; width: auto; max-height: none;
+  border: 0; border-image: none; box-shadow: none;
+  justify-content: space-between;
+  padding: 2.2em 1.2em 1.6em;
+}
+.title-screen h1 {
+  font-size: 2.8em;
+  color: #fff8e8;
+  text-shadow: 0 3px 0 #6b3a12, 3px 0 0 #6b3a12, -3px 0 0 #6b3a12, 0 -3px 0 #6b3a12, 0 6px 10px rgba(0, 0, 0, 0.35);
+}
+.title-screen .title-top p { color: #fff8e8; font-weight: bold; text-shadow: 0 2px 0 #6b3a12, 0 0 6px #6b3a12; }
+.title-screen .buttons { margin-top: 0; }
+.title-screen a.creator {
+  color: #fff8e8; text-shadow: 0 2px 0 #3d2410;
+}
+/* 上のHUD：木の帯に数字、丸い木のボタン */
+.hud .hud-text {
+  color: var(--wood-text);
+  text-shadow: none;
+  padding: 0.25em 1.1em;
+  border: 10px solid transparent;
+  border-image: url(assets/ui_bar.webp) 40 60 fill / 10px 18px stretch;
+}
+.hud .btn {
+  min-width: 48px; min-height: 48px;
+  padding: 0;
+  border: 0; border-image: none;
+  background: url(assets/ui_round.webp) center / contain no-repeat;
+  color: var(--wood-text);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+/* 守り手の情報パネル：木の看板 */
+#ui .layer > .defpanel {
+  background: none;
+  border: 22px solid transparent;
+  border-top: 22px solid transparent;
+  border-image: url(assets/ui_panel.webp) 110 120 fill / 22px stretch;
+  padding: 0 0.3em;
+}
+.defpanel p { color: var(--wood-text); }
+.defpanel .def-name { color: var(--wood-accent); }
+/* 遊び方：絵と文を3つ */
+.howto-steps { display: flex; flex-direction: column; gap: 0.5em; width: 100%; text-align: left; }
+.howto-step { display: flex; gap: 0.6em; align-items: center; }
+.howto-step img { flex: none; width: 30%; max-width: 120px; height: auto; }
+.howto-step p { font-size: max(16px, 0.8em); line-height: 1.4; }
+.howto-step .howto-head { font-weight: bold; color: var(--wood-accent); }
+.panel.howto .small { font-size: 16px; line-height: 1.4; text-align: left; }
+.title-top, .title-bottom { display: flex; flex-direction: column; align-items: center; gap: 0.4em; width: 100%; }
+.title-screen a.creator { background: rgba(61, 36, 16, 0.6); border-radius: 12px; padding: 0 0.8em; }
+/* 遊び方は1画面に収める（スマホ縦） */
+.panel.howto { border-width: 22px; border-image-width: 22px; padding: 0.3em 0.5em; gap: 0.35em; width: 96%; max-height: 98%; }
+.panel.howto h1 { font-size: 1.5em; margin: 0; }
+.panel.howto > p { line-height: 1.45; }
+.panel.howto .howto-steps { gap: 0.3em; }
+.panel.howto .howto-step p { line-height: 1.35; }
+.panel.howto .buttons { margin-top: 0.3em; }
+.panel.howto .share-row { margin-top: 0; }
+/* 波の最中の「○波目 のこり」：押せないが読めるように、こげ茶の板に白い文字（薄くしない） */
+.actions .btn.primary:disabled {
+  filter: none;
+  border-image-source: url(assets/ui_btn.webp);
+  color: #fff8e8;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
