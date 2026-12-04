@@ -284,3 +284,26 @@ a.btn.share { color: #fff8e8; }
   color: #fff8e8;
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
 }
+
+/* ===== 文字の大きさで改行して幅が変わらないように（公開後の修正） ===== */
+/* #ui の幅を基準にした単位（cqw）で文字を決め、1行に収める。16px より小さくはしない */
+#ui { container-type: size; }
+.hud .hud-text { white-space: nowrap; font-size: max(16px, min(0.85em, 4.3cqw)); }
+.hud .hud-text span { display: inline-block; }
+/* 強化の3択：3つのボタンを同じ幅・1行に */
+.panel.choose { width: 96%; border-width: 26px; border-image-width: 26px; padding: 0.6em 0.5em; }
+.panel.choose .buttons { width: 100%; }
+.panel.choose .btn { white-space: nowrap; font-size: max(16px, min(1em, 4.3cqw)); padding-left: 0.3em; padding-right: 0.3em; }
+/* 守り手の情報パネルのボタンも1行に */
+.defpanel .row .btn { white-space: nowrap; font-size: max(16px, min(1em, 4.3cqw)); }
+/* 下の操作の帯：トレイ（論理座標の y=718 まで）にかぶらない高さに固定する。
+   ボタンが大きくなってトレイの右側（ひまわりなど）を覆い、ドラッグが始まらなかったため */
+#ui .layer > .actions { top: 89.75%; padding-top: 0.35em; padding-bottom: 0.45em; }
+.actions .btn { min-height: 0; height: 100%; padding-top: 0; padding-bottom: 0; white-space: nowrap; font-size: max(16px, min(1em, 4.3cqw)); }
+.actions .info { white-space: normal; }
+/* ボタンの幅を中身（文字の長さ・大きさ）で変えない：幅を割合で決め、縮んでも中身に押し広げられないようにする */
+.actions .info { flex: 1 1 0; min-width: 0; }
+.actions .btn { flex: 0 0 52%; min-width: 0; overflow: hidden; }
+.defpanel .row .btn { min-width: 0; overflow: hidden; border-width: 10px; border-image-width: 10px 14px; padding-left: 0.2em; padding-right: 0.2em; }
+.defpanel .row .btn:nth-child(1), .defpanel .row .btn:nth-child(2) { flex: 0 0 37%; }
+.defpanel .row .btn:nth-child(3) { flex: 1 1 0; }

@@ -59,12 +59,13 @@ function resume() {
 function showChoose() {
   choosing = true;
   closeInfo();
-  showPanel({
+  const panel = showPanel({
     title: t('chooseTitle', { n: f.wave + 1 }),
     lines: [t('chooseLine')],
     transparent: true,
     buttons: f.choices.map((key, i) => ({ label: t(`up_${key}`), onClick: () => choose(key), primary: i === 0 })),
   });
+  panel.classList.add('choose'); // ボタンをそろえた幅で1行に（style.css）
 }
 
 function choose(key) {
@@ -239,12 +240,14 @@ function startWave() {
 
 // ---- HUD ----
 function updateHud() {
-  const info = `${t('hudWave', { n: Math.min(f.wave + 1, CONFIG.waves.length), total: CONFIG.waves.length })}　${t('hudVeg', { n: f.veg })}　${t('hudCoins', { n: f.coins })}`;
-  const key = `${info}|${f.score}`;
+  // 2行に分けて、どちらの行も改行しない（帯の幅が変わらないように）
+  const info = `${t('hudWave', { n: Math.min(f.wave + 1, CONFIG.waves.length), total: CONFIG.waves.length })}　${t('hudVeg', { n: f.veg })}`;
+  const info2 = `${t('hudCoins', { n: f.coins })}　${t('score', { score: f.score })}`;
+  const key = `${info}|${info2}`;
   if (key !== lastHud) {
     lastHud = key;
     hudInfo.textContent = info;
-    hudScore.textContent = t('score', { score: f.score });
+    hudScore.textContent = info2;
   }
   const left = f.queue.length + f.pests.length;
   const label = f.phase === 'wave' ? t('waveRunning', { n: f.wave + 1, left }) : t('startWave');
